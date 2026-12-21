@@ -60,6 +60,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun save(j: String) {
             prefs().edit().putString("tasks", j).apply()
             TodayWidget.refresh(this@MainActivity)
+            WeekWidget.refresh(this@MainActivity)
         }
 
         @JavascriptInterface fun loadLists(): String = prefs().getString("lists", "[]") ?: "[]"

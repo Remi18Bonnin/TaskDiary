@@ -82,6 +82,11 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card)
 .qty b{min-width:30px;text-align:center;font-weight:600}
 .row.out .t b{color:var(--bad)}
 .back{background:none;border:0;color:var(--acc);font:600 15px var(--tx);padding:0 0 10px;cursor:pointer}
+.wk-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wk-nav h1{font-size:22px;text-align:center;flex:1;cursor:pointer}
+.wk-nav button{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;padding:0}
+.nil{color:var(--mute);font-size:14px;padding:0 2px 4px}
+.wkh{text-transform:capitalize}
 [hidden]{display:none!important}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
@@ -89,11 +94,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <body>
 <main>
  <section id="v-today" class="view on">
+  <div class="seg" id="vmode" style="margin-bottom:14px"><button data-m="day" class="on">Jour</button><button data-m="week">Semaine</button></div>
+  <div id="m-day">
   <h1 id="dt"></h1>
   <p class="sub" id="prog"></p>
   <div class="bar"><i id="pb"></i></div>
   <div id="late"></div>
   <div id="today"></div>
+  </div>
+  <div id="m-week" hidden>
+   <div class="wk-nav"><button id="wk-prev" aria-label="Semaine précédente">‹</button><h1 id="wk-title" title="Revenir à cette semaine"></h1><button id="wk-next" aria-label="Semaine suivante">›</button></div>
+   <p class="sub" id="wk-sub" style="text-align:center"></p>
+   <div id="wk-days" style="margin-top:6px"></div>
+  </div>
  </section>
  <section id="v-all" class="view">
   <h1>Mes tâches</h1>
@@ -125,7 +138,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="cbar" id="cbar"><div><input id="cin" placeholder="Demande quelque chose à CORTANA" autocomplete="off" enterkeyhint="send"><button id="cmic" class="mic" aria-label="Parler à CORTANA" hidden>🎤</button><button id="csend">Envoyer</button></div></div>
 <button id="fab" aria-label="Ajouter une tâche">+</button>
 <nav>
- <button data-v="today" class="on"><span>☑</span>Aujourd’hui</button>
+ <button data-v="today" class="on"><span>▤</span>Agenda</button>
  <button data-v="all"><span>☰</span>Tâches</button>
  <button data-v="lists"><span>▦</span>Listes</button>
  <button data-v="ai"><span class="orb"></span>CORTANA</button>
@@ -237,6 +250,7 @@ function render(){
   if(!tasks.length)A.append(el('div','empty','Aucune tâche pour l’instant.'));
   [...tasks].sort((a,b)=>REPS.indexOf(a.repeat)-REPS.indexOf(b.repeat)||cmp(a,b)).forEach(t=>A.append(row(t,s,false)));
   renderLists();
+  renderWeek();
 }
 
 /* Listes (inventaire, courses…) */
@@ -339,6 +353,37 @@ function applyItem(a){
     txt='✓ '+L.name+' : '+it.name+' → '+it.qty;
   }
   $('#msgs').append(el('div','added',txt));
+}
+
+/* Agenda : vue semaine */
+let wkOff=0,mode='day';
+function paintMode(){
+  document.querySelectorAll('#vmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  $('#m-day').hidden=mode!=='day';$('#m-week').hidden=mode!=='week';
+}
+document.querySelectorAll('#vmode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;paintMode()});
+$('#wk-prev').onclick=()=>{wkOff--;renderWeek()};
+$('#wk-next').onclick=()=>{wkOff++;renderWeek()};
+$('#wk-title').onclick=()=>{wkOff=0;renderWeek()};
+function renderWeek(){
+  const now=new Date();now.setHours(12,0,0,0);
+  const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7)+wkOff*7);
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  const f=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  $('#wk-title').textContent=f(mon)+' – '+f(sun);
+  const box=$('#wk-days');box.replaceChildren();
+  const ts=today();let tot=0,dn=0;
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);const s=ymd(d);
+    const due=tasks.filter(t=>isDue(t,s)).sort(cmp);
+    const h=el('h2','wkh',d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+    if(s===ts)h.style.color='var(--acc)';
+    box.append(h);
+    if(!due.length)box.append(el('div','nil','Rien de prévu'));
+    due.forEach(t=>{tot++;if(isDone(t,s))dn++;box.append(row(t,s,false))});
+  }
+  const rel=wkOff===0?'Cette semaine':wkOff===1?'Semaine prochaine':wkOff===-1?'Semaine dernière':wkOff>0?'Dans '+wkOff+' semaines':'Il y a '+(-wkOff)+' semaines';
+  $('#wk-sub').textContent=rel+(tot?' · '+dn+' sur '+tot+' faites':'');
 }
 
 /* Navigation */
