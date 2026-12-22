@@ -18,9 +18,20 @@ jobs:
         with:
           gradle-version: "8.7"
           build-root-directory: TaskDiary-android/TaskDiary
-      - run: gradle assembleDebug --no-daemon
+      - name: Clé de signature fixe (créée une seule fois)
+        run: |
+          if [ ! -f app/taskdiary.keystore ]; then
+            keytool -genkeypair -storetype PKCS12 -keystore app/taskdiary.keystore -storepass taskdiary -keypass taskdiary -alias taskdiary -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=TaskDiary"
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add app/taskdiary.keystore
+            git commit -m "Ajoute la clé de signature de TaskDiary"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
+      - run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: TaskDiary v${{ github.run_number }}
           files: TaskDiary-android/TaskDiary/app/build/outputs/apk/debug/app-debug.apk
+ 
