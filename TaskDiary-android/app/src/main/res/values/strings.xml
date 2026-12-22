@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_tasks_label">Tâches du jour</string>
+    <string name="widget_tasks_desc">Les tâches prévues aujourd’hui</string>
+    <string name="widget_week_label">Agenda de la semaine</string>
+    <string name="widget_week_desc">Tes tâches jour par jour, du lundi au dimanche</string>
+    <string name="widget_voice_label">Parler à CORTANA</string>
+    <string name="widget_voice_desc">Un bouton pour dicter une tâche à CORTANA</string>
+    <string name="shortcut_short">CORTANA</string>
+    <string name="shortcut_long">Parler à CORTANA</string>
+</resources>
